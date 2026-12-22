@@ -42,19 +42,30 @@ Este proyecto es un **rediseño conceptual no oficial** basado en un negocio exi
 │   └── fonts/              # Carpeta reservada para fuentes locales
 ├── js/
 │   └── main.js             # Lógica del carrusel, navbar y menú mobile
+├── tests/                  # Tests con node --test
+├── .github/workflows/ci.yml
+├── package.json
 └── README.md
 ```
 
 ## Funcionalidades
 
 - **Navegación sticky** con sombra dinámica al hacer scroll
-- **Menú responsive** con hamburguesa para mobile
-- **Carrusel de testimonios** con autoplay, indicadores y pausa si el usuario prefiere movimiento reducido (`prefers-reduced-motion`)
-- **FAQ acordeón** con CSS puro (sin JS)
+- **Menú responsive** accesible: `aria-expanded`, cierre con Escape, enlaces internos y paso a escritorio
+- **Carrusel de testimonios** con autoplay, indicadores táctiles, pausa visible y pausa por hover/foco/`prefers-reduced-motion`
+- **FAQ acordeón** con `<details>`/`<summary>` nativos
 - **Mapa de Google** integrado con efecto grayscale → color al hover
-- **Botón flotante de WhatsApp**
-- **SEO básico**: meta description, Open Graph, favicon
-- **Accesibilidad**: `aria-label` en botones interactivos, `alt` en imágenes, contraste de color
+- **Turnos por WhatsApp o teléfono**, sin formulario ficticio
+- **SEO**: meta description, Open Graph, Twitter Card y JSON-LD `VeterinaryCare`
+- **Accesibilidad**: skip link, `aria-label` en controles de solo ícono, `alt` en imágenes y contraste del botón de WhatsApp
+
+## Tests
+
+```bash
+node --test
+```
+
+El workflow `.github/workflows/ci.yml` ejecuta la misma suite en cada push y pull request.
 
 ## Objetivos de aprendizaje
 
