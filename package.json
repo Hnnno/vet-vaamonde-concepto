@@ -1,0 +1,8 @@
+{
+  "name": "vet-vaamonde-concepto",
+  "private": true,
+  "description": "Landing conceptual de Veterinaria Andrés Vaamonde",
+  "scripts": {
+    "test": "node --test"
+  }
+}
