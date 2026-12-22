@@ -53,6 +53,7 @@ class FakeElement {
         this.id = '';
         this.textContent = '';
         this.type = '';
+        this.disabled = false;
         this._listeners = new Map();
         this.classList = new FakeClassList(this);
     }
@@ -67,6 +68,7 @@ class FakeElement {
         if (name === 'id') this.id = stringValue;
         if (name === 'class') this.className = stringValue;
         if (name === 'type') this.type = stringValue;
+        if (name === 'disabled') this.disabled = true;
     }
 
     getAttribute(name) {
@@ -75,8 +77,15 @@ class FakeElement {
         return this.attributes.has(name) ? this.attributes.get(name) : null;
     }
 
+    hasAttribute(name) {
+        if (name === 'id') return Boolean(this.id);
+        if (name === 'class') return Boolean(this.className);
+        return this.attributes.has(name);
+    }
+
     removeAttribute(name) {
         this.attributes.delete(name);
+        if (name === 'disabled') this.disabled = false;
     }
 
     appendChild(child) {

@@ -42,7 +42,21 @@ function initMobileMenu(win, doc) {
     });
 
     mobileMenu.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => closeMenu());
+        link.addEventListener('click', () => {
+            const href = link.getAttribute('href') || '';
+            closeMenu();
+            if (href.startsWith('#')) {
+                const target = doc.getElementById(href.slice(1));
+                if (target) {
+                    if (!target.hasAttribute('tabindex')) {
+                        target.setAttribute('tabindex', '-1');
+                    }
+                    target.focus();
+                    return;
+                }
+            }
+            mobileBtn.focus();
+        });
     });
 
     doc.addEventListener('keydown', (event) => {
@@ -116,7 +130,8 @@ function initCarousel(win, doc) {
     if (currentSlide < 0) currentSlide = 0;
 
     let userPaused = false;
-    let interactionPaused = false;
+    let hoverPaused = false;
+    let focusPaused = false;
     const motionQuery = win.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = motionQuery.matches;
 
@@ -137,6 +152,7 @@ function initCarousel(win, doc) {
         dot.appendChild(visual);
         dot.addEventListener('click', () => {
             goToSlide(index);
+            startInterval();
         });
         indicatorContainer.appendChild(dot);
     });
@@ -168,7 +184,11 @@ function initCarousel(win, doc) {
     }
 
     function shouldAutoplay() {
-        return !userPaused && !interactionPaused && !reducedMotion;
+        return !userPaused && !hoverPaused && !focusPaused && !reducedMotion;
+    }
+
+    function isControlPaused() {
+        return userPaused || reducedMotion;
     }
 
     function stopInterval() {
@@ -186,51 +206,73 @@ function initCarousel(win, doc) {
 
     function updatePauseButton() {
         if (!pauseBtn) return;
-        pauseBtn.setAttribute('aria-pressed', String(userPaused));
+        const paused = isControlPaused();
+        pauseBtn.removeAttribute('aria-pressed');
+        pauseBtn.disabled = reducedMotion;
+        if (reducedMotion) {
+            pauseBtn.setAttribute(
+                'aria-label',
+                'Reproducción automática desactivada por preferencia de movimiento reducido'
+            );
+            if (pauseLabel) pauseLabel.textContent = 'Movimiento reducido';
+            if (pauseIcon) pauseIcon.textContent = 'pause';
+            return;
+        }
         pauseBtn.setAttribute(
             'aria-label',
-            userPaused ? 'Reanudar reproducción automática de testimonios' : 'Pausar reproducción automática de testimonios'
+            paused ? 'Reanudar reproducción automática de testimonios' : 'Pausar reproducción automática de testimonios'
         );
         if (pauseLabel) {
-            pauseLabel.textContent = userPaused ? 'Reanudar testimonios' : 'Pausar testimonios';
+            pauseLabel.textContent = paused ? 'Reanudar testimonios' : 'Pausar testimonios';
         }
         if (pauseIcon) {
-            pauseIcon.textContent = userPaused ? 'play_arrow' : 'pause';
+            pauseIcon.textContent = paused ? 'play_arrow' : 'pause';
         }
     }
 
-    function pauseForInteraction() {
-        interactionPaused = true;
+    function isMousePointer(event) {
+        return !event.pointerType || event.pointerType === 'mouse';
+    }
+
+    function pauseHover() {
+        hoverPaused = true;
         stopInterval();
     }
 
-    function resumeFromInteraction() {
-        interactionPaused = false;
+    function resumeHover() {
+        hoverPaused = false;
         startInterval();
     }
 
-    carousel.addEventListener('mouseenter', pauseForInteraction);
-    carousel.addEventListener('mouseleave', resumeFromInteraction);
-    carousel.addEventListener('focusin', pauseForInteraction);
-    carousel.addEventListener('focusout', (event) => {
-        if (!carousel.contains(event.relatedTarget)) {
-            resumeFromInteraction();
-        }
-    });
-
-    if (indicatorContainer) {
-        indicatorContainer.addEventListener('mouseenter', pauseForInteraction);
-        indicatorContainer.addEventListener('mouseleave', resumeFromInteraction);
-        indicatorContainer.addEventListener('focusin', pauseForInteraction);
-        indicatorContainer.addEventListener('focusout', (event) => {
-            if (!indicatorContainer.contains(event.relatedTarget) && !carousel.contains(event.relatedTarget)) {
-                resumeFromInteraction();
-            }
-        });
+    function pauseFocus() {
+        focusPaused = true;
+        stopInterval();
     }
+
+    function resumeFocusIfOutside(event) {
+        const next = event.relatedTarget;
+        if (carousel.contains(next) || indicatorContainer.contains(next)) return;
+        focusPaused = false;
+        startInterval();
+    }
+
+    function bindHoverAndFocus(element) {
+        element.addEventListener('pointerenter', (event) => {
+            if (isMousePointer(event)) pauseHover();
+        });
+        element.addEventListener('pointerleave', (event) => {
+            if (isMousePointer(event)) resumeHover();
+        });
+        element.addEventListener('focusin', pauseFocus);
+        element.addEventListener('focusout', resumeFocusIfOutside);
+    }
+
+    bindHoverAndFocus(carousel);
+    bindHoverAndFocus(indicatorContainer);
 
     if (pauseBtn) {
         pauseBtn.addEventListener('click', () => {
+            if (reducedMotion) return;
             userPaused = !userPaused;
             updatePauseButton();
             if (userPaused) {
@@ -243,6 +285,7 @@ function initCarousel(win, doc) {
 
     const onMotionChange = (event) => {
         reducedMotion = event.matches;
+        updatePauseButton();
         if (reducedMotion) {
             stopInterval();
         } else {

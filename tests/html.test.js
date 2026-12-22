@@ -148,8 +148,9 @@ describe('HTML de la landing', () => {
     it('el CSS respeta prefers-reduced-motion', () => {
         const css = fs.readFileSync(path.join(root, 'assets/css/styles.css'), 'utf8');
         assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
-        assert.match(css, /scroll-behavior:\s*auto/);
+        assert.match(css, /scroll-behavior:\s*auto\s*!important/);
         assert.match(css, /\.animate-bounce/);
-        assert.match(css, /animation:\s*none/);
+        assert.match(css, /animation:\s*none\s*!important/);
+        assert.match(css, /transition-duration:\s*0\.01ms\s*!important/);
     });
 });
